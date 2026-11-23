@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "maia-infer"
-version = "0.4.0"
+version = "0.4.1"
 description = "Lightweight ZeroMQ model serving for real-time video analytics: service routing, heartbeats, micro-batching."
 readme = "README.md"
 license = "MIT"
@@ -14,7 +14,7 @@ keywords = ["zeromq", "inference", "model-serving", "computer-vision", "video-an
 dependencies = [
     "pyzmq>=25",
     "numpy>=1.24",
-    "maia-ring @ git+https://github.com/jemaia-elwrose/maia-ring@v0.1.2",
+    "maia-ring @ git+https://github.com/jemaia-elwrose/maia-ring@v0.1.3",
 ]
 
 [project.optional-dependencies]

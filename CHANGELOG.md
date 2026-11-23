@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+- Requires maia-ring 0.1.3, which lets a ring writer running as another user (maia-gateway
+  in Docker) share its rings with a group, so workers on the host can read them.
+
 ## 0.4.0
 - Frames by reference: requests may carry maia-ring `FrameRef`s instead of pixels. Workers
   read the frames in place as read-only views, re-check them after inference and answer

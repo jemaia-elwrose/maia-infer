@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+- `maia-infer stats` shows, per service, the frames its workers read by reference, found
+  stale, or could not open (workers send these counts with their heartbeats; older brokers
+  ignore them). `client.frames_sent` counts how the client's frames travelled.
+
 ## 0.4.1
 - Requires maia-ring 0.1.3, which lets a ring writer running as another user (maia-gateway
   in Docker) share its rings with a group, so workers on the host can read them.

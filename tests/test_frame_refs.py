@@ -70,6 +70,22 @@ def test_frame_by_reference_is_read_in_place(stack, ring):
         res = c.infer("inspect", ref)
     assert res.meta == {"means": [7.0], "writeable": [False], "refs": 1}  # a read-only view
     assert w.ref_stats["by_ref"] == 1
+    assert c.frames_sent == {"by_reference": 1, "as_pixels": 0}
+
+
+def test_broker_stats_show_how_frames_travelled(stack, ring):
+    stack.add(Inspect)
+    stack.add(Unreachable)
+    stack.wait_for("inspect")
+    stack.wait_for("remote")
+    with stack.client() as c:
+        for i in range(3):
+            c.infer("inspect", ring.write(frame(i)))
+        c.infer("remote", ring.write(frame(9)))
+        time.sleep(0.6)  # the counts arrive with the workers' heartbeats (every 0.2 s here)
+        services = c.stats()["services"]
+    assert services["inspect"]["frames_by_reference"] == 3 and services["inspect"]["rings_unavailable"] == 0
+    assert services["remote"]["frames_by_reference"] == 0 and services["remote"]["rings_unavailable"] == 1
 
 
 def test_frame_object_and_plain_arrays_mix_refs_first(stack, ring):
@@ -121,6 +137,7 @@ def test_worker_without_access_gets_pixels_and_client_remembers(stack, ring):
     assert second.meta["means"] == [6.0] and second.meta["refs"] == 0
     assert w.ref_stats["unavailable"] == 1  # only the first request tried the reference
     assert "remote" in c._pixels_only
+    assert c.frames_sent == {"by_reference": 0, "as_pixels": 2}
 
 
 def test_protocol_carries_and_validates_frame_refs(ring):

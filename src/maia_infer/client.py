@@ -67,6 +67,8 @@ class Client:
         self.ctx = context or zmq.Context.instance()
         self.socket: zmq.Socket | None = None
         self._pixels_only: set[str] = set()  # services whose workers cannot open our rings
+        # how this client's ring frames travelled: in place, or resent as pixels
+        self.frames_sent = {"by_reference": 0, "as_pixels": 0}
         self._rings = None
         self._connect()
 
@@ -122,6 +124,7 @@ class Client:
         refs = [r for r in (_as_ref(i) for i in items) if r is not None]
         pixels = [i for i in items if _as_ref(i) is None]
         if refs and service in self._pixels_only:
+            self.frames_sent["as_pixels"] += len(refs)
             pixels, refs = self._read_locally(refs) + pixels, []
         request = p.Request(service=service, arrays=pixels, meta=meta or {}, frame_refs=[r.to_dict() for r in refs])
         response = self.call(request, timeout_ms)
@@ -129,6 +132,9 @@ class Client:
             self._pixels_only.add(service)  # that worker is on another machine: stop trying
             request = p.Request(service=service, arrays=self._read_locally(refs) + pixels, meta=meta or {})
             response = self.call(request, timeout_ms)
+            self.frames_sent["as_pixels"] += len(refs)
+        elif response.ok and refs:
+            self.frames_sent["by_reference"] += len(refs)
         if not response.ok:
             if response.error_code == p.STALE_FRAME:
                 raise StaleFrameError(response.error or "stale frame")

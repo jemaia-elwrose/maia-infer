@@ -123,6 +123,10 @@ res = client.infer("yolo", frame)  # ~200 bytes on the wire instead of 6 MB
   service. In Docker, `MAIA_IPC=host docker compose up` lets workers read host rings.
 - **Workers need no changes**, as long as they don't modify input arrays in place (they
   are read-only views now).
+- **You can see which way frames went.** `client.frames_sent` counts this client's frames
+  sent by reference and resent as pixels; `maia-infer stats` shows, per service, the frames
+  its workers read in place (`frames_by_reference`), found overwritten (`stale_frames`) or
+  could not open (`rings_unavailable`).
 
 Or with Docker (broker + GPU worker, then scale):
 

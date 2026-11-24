@@ -22,6 +22,7 @@ the broker restarts, so it can be deployed and scaled independently.
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from dataclasses import dataclass, field
@@ -169,7 +170,8 @@ class Worker:
                     self._process(batch)
                 now = time.monotonic()
                 if now >= next_heartbeat:
-                    self.socket.send_multipart([p.HEARTBEAT])
+                    # frame-reference counts ride along, for `maia-infer stats`
+                    self.socket.send_multipart([p.HEARTBEAT, json.dumps(self.ref_stats).encode()])
                     next_heartbeat = now + self.heartbeat_interval
 
                 if self._lost_since is not None and self.give_up_after and now - self._lost_since >= self.give_up_after:

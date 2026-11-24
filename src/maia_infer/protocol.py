@@ -32,7 +32,7 @@ PROTOCOL_VERSION = 1
 READY = b"\x01"  # worker -> broker: [READY, service, capacity]
 REQUEST = b"\x02"  # broker -> worker: [REQUEST, client_id, header, *buffers]
 REPLY = b"\x03"  # worker -> broker: [REPLY, client_id, header, *buffers]
-HEARTBEAT = b"\x04"  # both directions
+HEARTBEAT = b"\x04"  # both directions; a worker may add a JSON frame of its frame-reference counts
 DISCONNECT = b"\x05"  # worker -> broker on clean shutdown
 
 # Error codes in ``Response.meta["error_code"]``.

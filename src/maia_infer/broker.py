@@ -15,6 +15,7 @@ hold at once (its *capacity*, which enables micro-batching). The broker:
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from collections import deque
@@ -36,6 +37,7 @@ class _Worker:
     credits: int
     last_seen: float
     served: int = 0
+    refs: dict = field(default_factory=dict)  # frame-reference counts from its heartbeats
 
 
 @dataclass
@@ -187,7 +189,11 @@ class Broker:
         elif command == p.DISCONNECT:
             log.info("worker %s disconnected", identity.hex())
             self._remove_worker(identity)
-        # HEARTBEAT: last_seen already refreshed.
+        elif command == p.HEARTBEAT and len(frames) > 2:  # last_seen already refreshed
+            try:
+                worker.refs = {k: int(v) for k, v in json.loads(frames[2].bytes).items()}
+            except (ValueError, TypeError, AttributeError):
+                pass  # counts are informational; a bad frame never hurts the worker
 
     def _send_worker(self, identity: bytes, frames: list) -> bool:
         try:
@@ -255,6 +261,17 @@ class Broker:
                 self._send_worker(identity, [p.HEARTBEAT])
 
     # ------------------------------------------------------------------ stats
+    def _ref_counts(self, service: _Service) -> dict:
+        """Frames the service's live workers read in place from shared memory (by reference),
+        found overwritten (stale), or could not open (the client then resent pixels)."""
+        names = {"by_ref": "frames_by_reference", "stale": "stale_frames", "unavailable": "rings_unavailable"}
+        totals = dict.fromkeys(names.values(), 0)
+        for w in service.workers:
+            for key, value in self.workers[w].refs.items() if w in self.workers else ():
+                if key in names:
+                    totals[names[key]] += value
+        return totals
+
     def stats(self) -> dict:
         return {
             "uptime_s": round(time.time() - self.started, 1),
@@ -264,6 +281,7 @@ class Broker:
                     "workers": len(s.workers),
                     "queued": len(s.queue),
                     "free_slots": sum(self.workers[w].credits for w in s.workers if w in self.workers),
+                    **self._ref_counts(s),
                 }
                 for name, s in self.services.items()
             },

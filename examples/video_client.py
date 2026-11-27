@@ -1,4 +1,4 @@
-"""Run a video or RTSP stream through the YOLO worker and draw the boxes.
+"""Run a video or RTSP stream through a detection worker (RF-DETR by default) and draw the boxes.
 
 python examples/video_client.py --source rtsp://camera/stream --show
 """
@@ -17,7 +17,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", default="0", help="file, RTSP URL or webcam index")
     ap.add_argument("--endpoint", default="tcp://localhost:5555")
-    ap.add_argument("--service", default="yolo")
+    ap.add_argument("--service", default="rfdetr")
     ap.add_argument("--show", action="store_true")
     args = ap.parse_args()
 

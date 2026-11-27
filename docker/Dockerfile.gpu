@@ -1,5 +1,5 @@
 # GPU worker image with YOLO and RF-DETR. Pick the model with the command, e.g.
-#   maia-infer worker yolo    /    maia-infer worker rfdetr
+#   maia-infer worker rfdetr    /    maia-infer worker yolo (AGPL-3.0)
 #
 # Built on the plain official Python image with pinned PyTorch wheels from PyPI, so the
 # Python environment is identical on every build (no conda vs. system-Python surprises).
@@ -40,4 +40,4 @@ from maia_infer.cli import _load_worker; [_load_worker(n) for n in ('yolo', 'rfd
 print('ok: torch', torch.__version__, 'cuda', torch.version.cuda, '| opencv', cv2.__version__, \
 '| ultralytics', ultralytics.__version__)"
 
-CMD ["maia-infer", "worker", "yolo"]
+CMD ["maia-infer", "worker", "rfdetr"]

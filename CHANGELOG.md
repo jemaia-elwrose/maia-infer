@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+- RF-DETR (Apache-2.0) is the default detector: the quick start, Docker Compose's default
+  worker, the GPU image's default command and `examples/video_client.py` all use `rfdetr`.
+  Ultralytics YOLO (AGPL-3.0) stays available as `[yolo]` / `docker compose --profile yolo`.
+- The version is written once, in `maia_infer/__init__.py`; `pyproject.toml` reads it.
+
 ## 0.4.2
 - `maia-infer stats` shows, per service, the frames its workers read by reference, found
   stale, or could not open (workers send these counts with their heartbeats; older brokers

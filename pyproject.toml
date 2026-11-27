@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "maia-infer"
-version = "0.4.2"
+dynamic = ["version"]
 description = "Lightweight ZeroMQ model serving for real-time video analytics: service routing, heartbeats, micro-batching."
 readme = "README.md"
 license = "MIT"
@@ -26,6 +26,9 @@ dev = ["pytest>=8", "ruff==0.17.5", "requests>=2.31"]
 
 [project.scripts]
 maia-infer = "maia_infer.cli:main"
+
+[tool.hatch.version]
+path = "src/maia_infer/__init__.py"  # the one place the version is written
 
 [tool.hatch.metadata]
 allow-direct-references = true

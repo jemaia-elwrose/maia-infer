@@ -1,6 +1,6 @@
-# docker compose up --build                        # broker + YOLO worker on GPU
-# docker compose --profile rfdetr up --build       # ...plus an RF-DETR worker
-# docker compose up --scale yolo=3                 # more workers, no config change
+# docker compose up --build                        # broker + RF-DETR worker on GPU
+# docker compose --profile yolo up --build         # ...plus an Ultralytics YOLO worker (AGPL-3.0)
+# docker compose up --scale rfdetr=3               # more workers, no config change
 # MAIA_IPC=host docker compose up                  # workers read maia-gateway rings in place
 #   (shared memory is per IPC namespace; with the default, frames sent by reference fall
 #    back to pixels automatically)
@@ -40,14 +40,14 @@ services:
       timeout: 3s
       retries: 3
 
-  yolo:
-    <<: *gpu
-    command: ["maia-infer", "worker", "yolo", "--max-batch", "8", "--opt", "model=yolo11m.pt"]
-
   rfdetr:
     <<: *gpu
-    profiles: [rfdetr]
     command: ["maia-infer", "worker", "rfdetr", "--max-batch", "4", "--opt", "size=medium"]
+
+  yolo:
+    <<: *gpu
+    profiles: [yolo]
+    command: ["maia-infer", "worker", "yolo", "--max-batch", "8", "--opt", "model=yolo11m.pt"]
 
 volumes:
   yolo-weights:

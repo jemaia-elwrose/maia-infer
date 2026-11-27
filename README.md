@@ -2,7 +2,7 @@
 
 **Lightweight model serving for real-time video analytics, over ZeroMQ.**
 
-`maia-infer` puts your models (YOLO, classifiers, face, OCR, anything in Python) behind a
+`maia-infer` puts your models (RF-DETR, YOLO, classifiers, face, OCR, anything in Python) behind a
 small broker. Video pipelines send raw frames and get results back in milliseconds, with no
 HTTP stack, no base64 and no JSON-encoded images. Workers scale horizontally, batch
 requests automatically, and drop out of rotation by themselves if they crash.
@@ -22,8 +22,8 @@ flowchart LR
         R{{route by service<br/>credit-based dispatch<br/>heartbeats}}
     end
     subgraph Workers["Workers (scale out)"]
-        Y1[yolo · GPU0<br/>batch 8]
-        Y2[yolo · GPU1<br/>batch 8]
+        Y1[rfdetr · GPU0<br/>batch 4]
+        Y2[rfdetr · GPU1<br/>batch 4]
         F[face · GPU0]
         O[ocr · GPU1]
     end
@@ -79,11 +79,11 @@ control with very little machinery.
 ## Quick start
 
 ```bash
-pip install "maia-infer[yolo] @ git+https://github.com/jemaia-elwrose/maia-infer"
-#   or [rfdetr] for RF-DETR, or both: [yolo,rfdetr]
+pip install "maia-infer[rfdetr] @ git+https://github.com/jemaia-elwrose/maia-infer"
+#   [yolo] adds Ultralytics YOLO (AGPL-3.0, see below)
 
 maia-infer broker                                    # clients :5555, workers :5556
-maia-infer worker yolo --max-batch 8 --opt model=yolo11m.pt
+maia-infer worker rfdetr --max-batch 4 --opt size=medium
 maia-infer ping && maia-infer stats
 ```
 
@@ -93,7 +93,7 @@ from maia_infer import Client, detections
 
 client = Client("tcp://localhost:5555", timeout_ms=2000)
 frame = cv2.imread("street.jpg")  # BGR, as OpenCV gives it
-res = client.infer("yolo", frame, meta={"conf": 0.4, "classes": ["person", "car"]})
+res = client.infer("rfdetr", frame, meta={"conf": 0.4, "classes": ["person", "car"]})
 
 boxes = res.arrays[0]  # float32 (N, 6): x1, y1, x2, y2, conf, class_id
 for d in detections(res):  # or readable dicts: name, conf, box, class_id
@@ -112,7 +112,7 @@ from maia_ring import RingReader
 
 ring = RingReader("cam-gate-1")
 frame = ring.latest(copy=False)  # or a FrameRef received from elsewhere
-res = client.infer("yolo", frame)  # ~200 bytes on the wire instead of 6 MB
+res = client.infer("rfdetr", frame)  # ~200 bytes on the wire instead of 6 MB
 ```
 
 - **Stale frames are never answered.** If the ring overwrites the frame before or while the
@@ -132,13 +132,13 @@ Or with Docker (broker + GPU worker, then scale):
 
 ```bash
 docker compose up --build
-docker compose up --scale yolo=3
-docker compose --profile rfdetr up     # add an RF-DETR worker
+docker compose up --scale rfdetr=3
+docker compose --profile yolo up       # add an Ultralytics YOLO worker (AGPL-3.0)
 ```
 
 Downloaded weights live in Docker volumes, so restarts don't re-download them. For your own
 weights, put them in `./models` and pass `--opt model=/models/best.pt`. Each worker logs the
-device it loaded on, e.g. `YoloWorker ready on cuda:0 in 3.2s`.
+device it loaded on, e.g. `RFDetrWorker ready on cuda:0 in 6.1s`.
 
 The GPU image is `python:3.12-slim` plus pinned PyTorch wheels from PyPI, which bundle the
 CUDA runtime: the host needs only the NVIDIA driver and the NVIDIA Container Toolkit. The
@@ -149,8 +149,8 @@ driver 580+ you can use PyTorch 2.11 (CUDA 13): `MAIA_TORCH=2.11.0 MAIA_TORCHVIS
 
 | Name | Model | Install extra | Notes |
 |---|---|---|---|
-| `yolo` | Ultralytics YOLO (v8, 11, ...) | `[yolo]` | `--opt model=yolo11m.pt --opt imgsz=640 --opt half=true` |
-| `rfdetr` | [RF-DETR](https://github.com/roboflow/rf-detr) (Apache-2.0) | `[rfdetr]` | `--opt size=nano\|small\|medium\|base\|large`, `--opt weights=finetuned.pth`, `--opt optimize=eager\|compile\|none` |
+| `rfdetr` (default) | [RF-DETR](https://github.com/roboflow/rf-detr) (Apache-2.0) | `[rfdetr]` | `--opt size=nano\|small\|medium\|base\|large`, `--opt weights=finetuned.pth`, `--opt optimize=eager\|compile\|none` |
+| `yolo` | Ultralytics YOLO (v8, 11, ...), AGPL-3.0 | `[yolo]` | `--opt model=yolo11m.pt --opt imgsz=640 --opt half=true` |
 | `echo` | returns its input | - | smoke tests, benchmarks |
 
 RF-DETR runs through its optimized inference snapshot by default (`optimize=eager`, same
@@ -162,7 +162,7 @@ Other maia packages add workers the same way: after `pip install maia-face`,
 entry point in the `maia_infer.workers` group.
 
 **Licenses of the models you plug in.** maia-infer is MIT, but each model keeps its own
-license: Ultralytics YOLO is **AGPL-3.0** (using it in a closed product requires an
+license, which is why RF-DETR is the default since 0.5: Ultralytics YOLO is **AGPL-3.0** (using it in a closed product requires an
 Ultralytics Enterprise license), RF-DETR is Apache-2.0. Check the weights' license too
 before shipping a product.
 
@@ -184,9 +184,9 @@ python examples/video_client.py --source traffic.mp4 --service rfdetr
 Docker on macOS has no GPU access, so on a Mac run workers natively:
 
 ```bash
-pip install "maia-infer[yolo,rfdetr] @ git+https://github.com/jemaia-elwrose/maia-infer"
+pip install "maia-infer[rfdetr] @ git+https://github.com/jemaia-elwrose/maia-infer"
 export PYTORCH_ENABLE_MPS_FALLBACK=1   # CPU fallback for the few ops MPS lacks
-maia-infer worker yolo --opt device=mps
+maia-infer worker rfdetr --opt device=mps
 ```
 
 The broker is plain Python, so a Mac (or any CPU box) can host it while workers run on a
